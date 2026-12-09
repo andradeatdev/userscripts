@@ -1,7 +1,10 @@
-﻿.DS_Store
+﻿# General
+.DS_Store
 Thumbs.db
 Desktop.ini
 node_modules/
 **/node_modules/
 dist/
 
+# Local only
+AGENTS.md
