@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name               Filester Tweaks
 // @namespace          https://greasyfork.org/users/821661
-// @version            0.1.2
+// @version            0.1.3
 // @description        Some tweaks for filester.{me|sh|si|gg}
 // @author             hdyzen
 // @match              https://filester.me/*
