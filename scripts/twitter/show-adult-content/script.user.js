@@ -11,37 +11,18 @@
 // ==/UserScript==
 
 function main() {
-    const TARGETS = [
-        "rweb_mvr_blurred_media_interstitial_enabled",
-        "rweb_age_assurance_flow_enabled",
-        "sensitive_tweet_warnings_enabled",
-        "sensitive_media_settings_enabled",
-        "grok_settings_age_restriction_enabled"
-    ];
+    const { parse } = JSON;
 
-    const observer = new MutationObserver(() => {
-        const primaryColumn = document.querySelector("[data-testid='primaryColumn']:not([data-founded])");
-        if (!primaryColumn) return;
+    JSON.parse = (text, reviver) => {
+        if (!String(text).includes("media_visibility_results")) return parse(text, reviver);
 
-        const fiberKey = Object.keys(primaryColumn).find(k => k.startsWith("__reactFiber$") || k.startsWith("__reactInternalInstance$"));
-        if (!fiberKey) return;
+        return parse(text, (key, value) => key === "media_visibility_results" ? undefined : value);
+    };
 
-        observer.disconnect();
-        primaryColumn.dataset.founded = true;
-
-        let fiber = primaryColumn[fiberKey];
-        while (fiber && !fiber.memoizedProps?.value?.featureSwitches) fiber = fiber.return;
-        if (!fiber) return;
-
-        const fs = fiber.memoizedProps.value.featureSwitches;
-        const isTrue = fs.isTrue;
-
-        fs.isTrue = function (key) {
-            const shouldPatch = TARGETS.includes(key);
-            return shouldPatch ? false : isTrue.apply(this, [key]);
-        };
-    });
-    observer.observe(document.documentElement, { childList: true, subtree: true });
+    Response.prototype.json = async function () {
+        const text = await this.text();
+        return JSON.parse(text);
+    };
 }
 
 function injectInPage(fn) {
@@ -69,6 +50,6 @@ function injectInPage(fn) {
         main();
     };
 
-    (document.head || document.documentElement).appendChild(script);
+    (document.head || document.documentElement).append(script);
 }
 injectInPage(main);
