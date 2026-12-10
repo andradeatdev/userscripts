@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name                Twitter/X show adult content
 // @namespace           https://greasyfork.org/users/821661
-// @version             2.0.13
+// @version             2.0.14
 // @description         show adult content on twitter/x
 // @author              hdyzen
 // @match               https://x.com/*
