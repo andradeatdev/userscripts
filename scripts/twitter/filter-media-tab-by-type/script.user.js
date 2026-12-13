@@ -17,7 +17,7 @@ class TMF {
 	mediaTabSelector = `[data-testid="primaryColumn"]:has([aria-selected="true"]:is([href$="/media"], [href*="/media?"])) section div:not([class], [data-founded])`;
 	mediaItemSelector = `[data-testid="primaryColumn"] [data-testid="cellInnerDiv"] li[role="listitem"]`;
 	loadingConfig = {
-		element: null,
+		element: undefined,
 		delay: 200,
 		tries: 0,
 		maxTries: 3,
@@ -89,11 +89,12 @@ class TMF {
 			const btn = document.createElement("button");
 
 			btn.className = `tmf-filter-button${index === 0 ? " tmf-active" : ""}`;
-			btn.innerText = text;
+			btn.textContent = text;
 
 			btn.addEventListener("click", () => {
-				// biome-ignore lint/suspicious/useIterableCallbackReturn: false positive
-				left.querySelectorAll(".tmf-filter-button").forEach(b => b.classList.remove("tmf-active"));
+				for (const filterButton of left.querySelectorAll(".tmf-filter-button")) {
+					filterButton.classList.remove("tmf-active");
+				}
 				btn.classList.add("tmf-active");
 
 				document.documentElement.dataset.tmfFilter = text.toLowerCase();
@@ -154,7 +155,7 @@ class TMF {
 					return;
 				}
 				this.loadMore();
-			});
+			}, this.loadingConfig.delay);
 
 			return;
 		}
