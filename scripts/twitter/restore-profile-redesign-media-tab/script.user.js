@@ -26,12 +26,12 @@ function main() {
         if (!fiber) return;
 
         const fs = fiber.memoizedProps.value.featureSwitches;
-        const isTrue = fs.isTrue;
+        const { isTrue } = fs;
 
         fs.isTrue = function (key) {
             console.log(key);
             const shouldPatch = key === "responsive_web_profile_redesign_enabled";
-            return shouldPatch ? false : isTrue.apply(this, [key]);
+            return shouldPatch ? false : Reflect.apply(isTrue, this, [key]);
         };
     });
     observer.observe(document.documentElement, { childList: true, subtree: true });
@@ -62,6 +62,6 @@ function injectInPage(fn) {
         main();
     };
 
-    (document.head || document.documentElement).appendChild(script);
+    (document.head || document.documentElement).append(script);
 }
 injectInPage(main);
