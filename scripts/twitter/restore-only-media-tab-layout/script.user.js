@@ -181,12 +181,15 @@ const mediaFeed = {
     originalFetch: undefined,
     queryId: "BiAc51GbTBse9CTNo59n1w",
 
-    request(url, pathname, variables, init) {
+    async request(url, pathname, variables, init) {
         const requestUrl = new URL(url);
         if (pathname) requestUrl.pathname = pathname;
         requestUrl.searchParams.set("variables", JSON.stringify(variables));
 
-        return Reflect.apply(this.originalFetch, win, [requestUrl.href, init]);
+        const response = await Reflect.apply(this.originalFetch, win, [requestUrl.href, init]);
+        if (!response.ok) throw new Error(`HTTP ${response.status} em ${requestUrl.pathname}`);
+
+        return response;
     },
 
     async fetchMedia(url, variables, init) {
