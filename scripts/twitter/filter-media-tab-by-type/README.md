@@ -1,13 +1,16 @@
 # Twitter/X - Filter Media Tab by Type
 
-Adds a filter to the media tab to show only photos, only videos, only gifs or all
+Adds a filter to the media tab to show only photos, only videos, only GIFs or all.
 
-> This script needs other script that restore the media tab to work, like this: https://greasyfork.org/scripts/591344-twitter-revert-media-tab
+## Requirements
 
-Others Twitter scripts:
+This script needs another script that restores the media tab to work, such as [Twitter/X - Restore only media tab layout](https://greasyfork.org/scripts/591531-twitter-x-restore-only-media-tab-layout).
 
-- [Twitter - Revert media tab](https://greasyfork.org/scripts/591344-twitter-revert-media-tab)
+## Others Twitter scripts
+
 - [Twitter - Restore media grid in posts](https://greasyfork.org/scripts/591374-twitter-restore-media-grid-in-posts)
-- [Twitter - Fix carousel images/videos](https://greasyfork.org/scripts/591345-twitter-fix-carousel-images)
 - [Twitter/X show adult content](https://greasyfork.org/scripts/492178-twitter-x-show-adult-content)
-- [Hide unfollowed replies (Twitter/X)](https://greasyfork.org/scripts/523589-hide-unfollowed-replies-twitter-x)
+
+## License
+
+[GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html)

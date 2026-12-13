@@ -19,11 +19,7 @@ Removes the age verification prompt on Twitter/X.
 
 https://x.com/hdyzen/status/2076705075137859977
 
+## Others Twitter scripts
 
-Others Twitter scripts:
-
-- [Twitter - Revert media tab](https://greasyfork.org/scripts/591344-twitter-revert-media-tab)
-- [Twitter - Filter media tab](https://greasyfork.org/scripts/539500-twitter-filter-media-tab)
 - [Twitter - Restore media grid in posts](https://greasyfork.org/scripts/591374-twitter-restore-media-grid-in-posts)
-- [Twitter - Fix carousel images/videos](https://greasyfork.org/scripts/591345-twitter-fix-carousel-images)
-- [Hide unfollowed replies (Twitter/X)](https://greasyfork.org/scripts/523589-hide-unfollowed-replies-twitter-x)
+- [Twitter/X - Restore only media tab layout](https://greasyfork.org/scripts/591531-twitter-x-restore-only-media-tab-layout)
