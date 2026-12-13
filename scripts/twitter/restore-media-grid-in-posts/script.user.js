@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Twitter - Restore media grid in posts
 // @namespace    https://greasyfork.org/users/821661
-// @version      0.0.6
+// @version      1.0.0
 // @description  replace carousel with media grid in posts
 // @author       hdyzen
 // @match        https://x.com/*
@@ -11,7 +11,7 @@
 // ==/UserScript==
 
 function main() {
-    const pageWindow = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
+    const win = typeof unsafeWindow === "undefined" ? window : unsafeWindow;
 
     const setMediaGrid = obj => {
         if (obj?.featureSwitch?.defaultConfig?.rweb_media_carousel_enabled?.value === true) {
@@ -23,24 +23,24 @@ function main() {
         }
     };
 
-    const descriptor = Object.getOwnPropertyDescriptor(pageWindow, "__INITIAL_STATE__");
+    const descriptor = Object.getOwnPropertyDescriptor(win, "__INITIAL_STATE__");
     let storedState;
     if (descriptor) {
         console.log("Initial state found", descriptor);
-        storedState = descriptor.get ? descriptor.get.call(pageWindow) : descriptor.value;
+        storedState = descriptor.get ? descriptor.get.call(win) : descriptor.value;
         setMediaGrid(storedState);
     }
 
-    Object.defineProperty(pageWindow, "__INITIAL_STATE__", {
+    Object.defineProperty(win, "__INITIAL_STATE__", {
         configurable: true,
         enumerable: true,
         get: () => storedState,
         set: newState => {
             try {
-                if (descriptor?.set) descriptor.set.call(pageWindow, newState);
+                if (descriptor?.set) descriptor.set.call(win, newState);
             }
-            catch (err) {
-                console.error("Failed to call old set method:", err);
+            catch (error) {
+                console.error("Failed to call old set method:", error);
             }
             storedState = newState;
             if (newState) {
@@ -49,6 +49,36 @@ function main() {
             }
         },
     });
+
+    // For new interface
+    document.documentElement.insertAdjacentHTML("beforeend", `
+    article .scrollbar-hide {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        overflow: hidden;
+
+        &:has(> :only-child) {
+            grid-template-columns: 1fr;
+            grid-template-rows: 1fr;
+        }
+
+        &:has(> :nth-child(2):last-child) {
+            grid-template-rows: 1fr;
+        }
+
+        &:has(> :nth-child(3):last-child) > :first-child {
+            grid-row: span 2;
+        }
+    }
+
+    article .scrollbar-hide > *, article .scrollbar-hide > * > * {
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+        aspect-ratio: auto !important;
+    }        
+    `);
 }
 
 function injectInPage(fn) {
@@ -76,6 +106,6 @@ function injectInPage(fn) {
         main();
     };
 
-    (document.head || document.documentElement).appendChild(script);
+    (document.head || document.documentElement).append(script);
 }
 injectInPage(main);
