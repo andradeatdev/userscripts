@@ -2,12 +2,6 @@
 
 Replaces the media carousel with the old media grid in posts.
 
-## What it does
-
-* **Carousel off** — flips Twitter's `rweb_media_carousel_enabled` feature switch to `false` in `__INITIAL_STATE__`, both in the default config and in the user config, so posts render the media grid instead of the carousel.
-* **Grid layout on the new interface** — injects CSS that turns the media container inside `article` into a grid: one item fills the post, two sit side by side, three use a large item on the left with two stacked on the right, and four fill a 2×2 grid.
-* **Late state** — hooks `__INITIAL_STATE__` at `document-start`, so it also catches the state Twitter assigns after the page starts loading.
-
 ## Notes
 
 * Works only on `x.com`, since `twitter.com` redirects to `x.com`.
