@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Twitter - Restore media grid in posts
 // @namespace    https://greasyfork.org/users/821661
-// @version      1.0.0
+// @version      1.0.1
 // @description  replace carousel with media grid in posts
 // @author       hdyzen
 // @match        https://x.com/*
