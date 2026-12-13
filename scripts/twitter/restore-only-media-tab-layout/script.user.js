@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Twitter/X - Restore only media tab layout
 // @namespace    https://greasyfork.org/users/821661
-// @version      1.0.0
+// @version      1.0.1
 // @description  reverts only the media tab to the grid view instead of the vertical list.
 // @author       hdyzen
 // @match        https://x.com/*
