@@ -52,32 +52,34 @@ function main() {
 
     // For new interface
     document.documentElement.insertAdjacentHTML("beforeend", `
+    <style>
     article .scrollbar-hide {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-template-rows: repeat(2, minmax(0, 1fr));
         overflow: hidden;
-
+        
         &:has(> :only-child) {
             grid-template-columns: 1fr;
             grid-template-rows: 1fr;
         }
-
+            
         &:has(> :nth-child(2):last-child) {
             grid-template-rows: 1fr;
         }
-
+                
         &:has(> :nth-child(3):last-child) > :first-child {
             grid-row: span 2;
         }
     }
-
+                    
     article .scrollbar-hide > *, article .scrollbar-hide > * > * {
         min-width: 0;
         min-height: 0;
         overflow: hidden;
         aspect-ratio: auto !important;
     }        
+    </style>
     `);
 }
 
