@@ -79,184 +79,175 @@ const timeline = {
         return json?.data?.user_result_by_screen_name?.result?.profile_user_photo_timeline?.timeline;
     },
 
-    getVideo(json) {
-        return json?.data?.user_result_by_screen_name?.result?.profile_user_video_timeline?.timeline;
+    getOriginals(json) {
+        return json?.data?.user_result_by_screen_name?.result?.profile_user_originals_timeline?.timeline;
     },
 
-    extractVideos(videoTimeline) {
-        const addEntries = videoTimeline?.instructions?.find(
+    toItem(tweetContent) {
+        const restId = tweetContent.tweet_results?.rest_id;
+        const result = tweetContent.tweet_results?.result;
+        const tweet = result?.tweet ?? result;
+        if (!restId || !tweet?.media_entities2?.length && !tweet?.legacy?.entities?.media?.length) return;
+
+        return {
+            entry_id: `profile-photo-grid-0-tweet-${restId}`,
+            item: {
+                __typename: "TimelineTimelineItem",
+                content: { ...tweetContent, display_type: "MediaGrid" },
+            },
+        };
+    },
+
+
+    extractMedia(originalsTimeline, includePin) {
+        const addEntries = originalsTimeline.instructions.find(
             (inst) => inst.__typename === "TimelineAddEntries" && Array.isArray(inst.entries),
         );
-        if (!addEntries) return { videos: [], nextCursor: undefined };
+        const pinEntry = includePin
+            ? originalsTimeline.instructions.find((inst) => inst.__typename === "TimelinePinEntry")?.entry
+            : undefined;
 
-        const videos = [];
+        const items = [];
+        const cursorEntries = [];
         let nextCursor;
+        let sortIndex;
+        let hasTweets = false;
 
-        for (const entry of addEntries.entries) {
+        const pinnedItem = pinEntry?.content?.content && this.toItem(pinEntry.content.content);
+        if (pinnedItem) {
+            sortIndex = pinEntry.sort_index;
+            items.push(pinnedItem);
+        }
+
+        const feedEntries = addEntries?.entries ?? [];
+        for (const entry of feedEntries) {
             const entryId = entry.entry_id || entry.entryId || "";
-            if (entryId.startsWith("cursor-bottom-")) {
-                nextCursor = entry.content?.value;
+            if (entryId.startsWith("cursor-")) {
+                cursorEntries.push(entry);
+                if (entryId.startsWith("cursor-bottom-")) nextCursor = entry.content?.value;
                 continue;
             }
 
             const tweetContent = entry.content?.content;
-            const restId = tweetContent?.tweet_results?.rest_id;
-            if (!restId || tweetContent?.__typename !== "TimelineTweet") continue;
+            if (tweetContent?.__typename !== "TimelineTweet") continue;
 
-            videos.push({
-                restId,
-                moduleItem: {
-                    entry_id: `profile-photo-grid-0-tweet-${restId}`,
-                    item: {
-                        __typename: "TimelineTimelineItem",
-                        content: { ...tweetContent, display_type: "MediaGrid" },
-                    },
-                },
-            });
+            hasTweets = true;
+
+            const item = this.toItem(tweetContent);
+            if (!item || item.entry_id === pinnedItem?.entry_id) continue;
+
+            sortIndex ??= entry.sort_index;
+            items.push(item);
         }
 
-        return { videos, nextCursor };
+        return { items, cursorEntries, nextCursor, sortIndex, hasTweets };
     },
 
-    findItems(photoTimeline) {
-        const { instructions = [] } = photoTimeline || {};
-        for (const inst of instructions) {
-            if (inst.__typename === "TimelineAddToModule") return inst.module_items;
-
-            if (inst.__typename === "TimelineAddEntries") {
-                const moduleEntry = inst.entries?.find((entry) => Array.isArray(entry.content?.items));
-                if (moduleEntry) return moduleEntry.content.items;
-            }
-        }
-    },
-
-    mergeVideos(photoTimeline, videos, isFirstPage) {
-        const items = this.findItems(photoTimeline) ?? this.createItems(photoTimeline, videos[0].restId, isFirstPage);
-        const merged = new Map();
-
-        for (const moduleItem of items) {
-            const restId = moduleItem.item?.content?.tweet_results?.rest_id;
-            if (restId) merged.set(restId, { restId, moduleItem });
-        }
-
-        for (const video of videos) {
-            if (!merged.has(video.restId)) merged.set(video.restId, video);
-        }
-
-        const sorted = merged.values().toArray().toSorted((a, b) => {
-            const idA = BigInt(a.restId);
-            const idB = BigInt(b.restId);
-            if (idB > idA) return 1;
-            if (idB < idA) return -1;
-            return 0;
-        });
-
-        items.splice(0, items.length, ...sorted.map((entry) => entry.moduleItem));
-    },
-
-    createItems(photoTimeline, sortIndex, isFirstPage) {
-        const items = [];
+    buildInstructions({ items, cursorEntries, sortIndex }, isFirstPage) {
+        const entries = [...cursorEntries];
+        const instructions = [{ __typename: "TimelineAddEntries", entries }];
 
         if (isFirstPage) {
-            const addEntries = photoTimeline.instructions.find((inst) => inst.__typename === "TimelineAddEntries");
-            addEntries.entries.unshift({
-                content: {
-                    __typename: "TimelineTimelineModule",
-                    client_event_info: { component: "profile-photo" },
-                    display_type: "VerticalGrid",
-                    items,
-                },
-                entry_id: "profile-photo-grid-0",
-                sort_index: sortIndex,
-            });
-        } else {
-            photoTimeline.instructions.unshift({
+            instructions.unshift(
+                { __typename: "TimelineClearCache" },
+                { __typename: "TimelineTerminateTimeline", direction: "Top" },
+            );
+
+            if (items.length > 0) {
+                entries.unshift({
+                    content: {
+                        __typename: "TimelineTimelineModule",
+                        client_event_info: { component: "profile-photo" },
+                        display_type: "VerticalGrid",
+                        items,
+                    },
+                    entry_id: "profile-photo-grid-0",
+                    sort_index: sortIndex,
+                });
+            }
+        } else if (items.length > 0) {
+            instructions.unshift({
                 __typename: "TimelineAddToModule",
                 module_entry_id: "profile-photo-grid-0",
                 module_items: items,
             });
         }
 
-        return items;
+        return instructions;
     },
 };
 
-const videoMerge = {
-    cursors: new Map(),
-    queryId: "WIJix2SUP1UzDbU1cE5M0w",
+const mediaFeed = {
+    originalFetch: undefined,
+    queryId: "BiAc51GbTBse9CTNo59n1w",
 
-    async fetchAndMerge(url, variables, response, fetchTarget, fetchThis, init) {
-        const { screenName, cursor } = variables;
-        if (!cursor) this.cursors.delete(screenName);
+    request(url, pathname, variables, init) {
+        const requestUrl = new URL(url);
+        if (pathname) requestUrl.pathname = pathname;
+        requestUrl.searchParams.set("variables", JSON.stringify(variables));
 
-        const savedCursor = this.cursors.get(screenName);
-        if (cursor && !savedCursor) return response;
+        return Reflect.apply(this.originalFetch, win, [requestUrl.href, init]);
+    },
 
-        const json = await response.clone().json();
-        const photoTimeline = timeline.getPhoto(json);
-        if (!photoTimeline) return response;
-        console.log("[debug] photo", { cursor, saved: savedCursor, items: timeline.findItems(photoTimeline)?.length, types: photoTimeline.instructions.map((inst) => inst.__typename) });
-        const moduleEntry = photoTimeline.instructions.find((inst) => inst.__typename === "TimelineAddEntries")?.entries?.find((entry) => Array.isArray(entry.content?.items));
-        console.log("[debug] module", JSON.stringify({ ...moduleEntry, content: { ...moduleEntry?.content, items: moduleEntry?.content?.items?.length } }));
-        if (!timeline.findItems(photoTimeline)) console.log("[debug] empty", JSON.stringify(photoTimeline.instructions).slice(0, 1500));
+    async fetchMedia(url, variables, init) {
+        const pathname = `/graphql/${this.queryId}/UserOriginalsTimeline`;
+        let { cursor } = variables;
+        let media;
 
-        const videoUrl = new URL(url);
-        videoUrl.pathname = `/graphql/${this.queryId}/UserVideoTimeline`;
+        do {
+            // eslint-disable-next-line unicorn/no-null -- GraphQL rejects an omitted sortByMostLiked variable
+            const response = await this.request(url, pathname, { ...variables, cursor, sortByMostLiked: null }, init);
+            const originalsTimeline = timeline.getOriginals(await response.json());
+            if (!originalsTimeline) throw new Error("UserOriginalsTimeline sem timeline");
 
-        const videoVariables = { ...variables };
-        if (savedCursor) videoVariables.cursor = savedCursor;
-        else delete videoVariables.cursor;
+            media = timeline.extractMedia(originalsTimeline, !cursor);
+            cursor = media.nextCursor;
+        } while (cursor && media.hasTweets && media.items.length === 0);
 
-        videoUrl.searchParams.set("variables", JSON.stringify(videoVariables));
+        return media;
+    },
 
-        const videoResponse = await Reflect.apply(fetchTarget, fetchThis, [videoUrl.href, init]);
-        if (!videoResponse.ok) return response;
+    async buildResponse(url, variables, init) {
+        const [photoResponse, media] = await Promise.all([
+            // eslint-disable-next-line unicorn/no-null -- first photo page needs an explicit null cursor
+            this.request(url, undefined, { ...variables, cursor: null }, init),
+            this.fetchMedia(url, variables, init),
+        ]);
+        // console.log("[debug] page", { cursor: variables.cursor, ids: media.items.map((item) => item.entry_id.split("-").pop()) });
 
-        const videoTimeline = timeline.getVideo(await videoResponse.json());
-        if (!videoTimeline) return response;
+        const json = await photoResponse.json();
+        timeline.getPhoto(json).instructions = timeline.buildInstructions(media, !variables.cursor);
 
-        const videoEntries = videoTimeline.instructions.find((inst) => inst.__typename === "TimelineAddEntries")?.entries;
-        console.log("[debug] videoEntries", JSON.stringify(videoEntries?.map((entry) => ({ id: entry.entry_id || entry.entryId, type: entry.content?.__typename, inner: entry.content?.content?.__typename }))));
-        console.log("[debug] videoInstructions", videoTimeline.instructions.map((inst) => inst.__typename));
-
-        const { videos, nextCursor } = timeline.extractVideos(videoTimeline);
-        console.log("[debug] video", { count: videos.length, nextCursor });
-        this.cursors.set(screenName, nextCursor);
-
-        if (videos.length > 0) timeline.mergeVideos(photoTimeline, videos, !cursor);
-
-        const headers = new Headers(response.headers);
+        const headers = new Headers(photoResponse.headers);
         headers.delete("content-length");
         headers.delete("content-encoding");
 
         return Response.json(json, {
-            status: response.status,
-            statusText: response.statusText,
+            status: photoResponse.status,
+            statusText: photoResponse.statusText,
             headers,
         });
     },
 
     init() {
-        win.fetch = new Proxy(win.fetch, {
+        this.originalFetch = win.fetch;
+
+        win.fetch = new Proxy(this.originalFetch, {
             apply: async (target, thisArg, argArray) => {
                 const [input, init] = argArray;
 
                 const url = typeof input === "string" ? input : input?.url || "";
-                const matched = /\/graphql\/([^/]+)\/UserVideoTimeline/.exec(url);
+                const matched = /\/graphql\/([^/]+)\/UserOriginalsTimeline/.exec(url);
                 if (matched) this.queryId = matched[1];
 
-                const response = await Reflect.apply(target, thisArg, argArray);
-                if (!url.includes("UserPhotoTimeline")) return response;
+                if (!url.includes("UserPhotoTimeline")) return Reflect.apply(target, thisArg, argArray);
 
                 try {
-                    const variablesRaw = new URL(url).searchParams.get("variables");
-                    if (!variablesRaw) return response;
-
-                    const variables = JSON.parse(variablesRaw);
-                    return await this.fetchAndMerge(url, variables, response, target, thisArg, init);
+                    const variables = JSON.parse(new URL(url).searchParams.get("variables"));
+                    return await this.buildResponse(url, variables, init);
                 } catch (error) {
                     console.error("[Restore media tab]", error);
-                    return response;
+                    return Reflect.apply(target, thisArg, argArray);
                 }
             },
         });
@@ -271,7 +262,7 @@ const mediaTab = {
     },
 
     callback(_, observer) {
-        const node = document.querySelector("button[role='tab'][aria-haspopup='menu'] ~ button[role='tab'][aria-haspopup='menu'][aria-selected='false']:last-of-type");
+        const node = document.querySelector("button[role='tab'][aria-haspopup='menu'][aria-selected='false']:last-of-type");
 
         if (!node) return;
         observer.disconnect();
@@ -288,7 +279,7 @@ const mediaTab = {
 };
 
 mediaURL.init();
-videoMerge.init();
+mediaFeed.init();
 mediaTab.init();
 
 GM_addStyle(`
