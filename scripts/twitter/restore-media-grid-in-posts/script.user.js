@@ -58,27 +58,70 @@ function main() {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-template-rows: repeat(2, minmax(0, 1fr));
         overflow: hidden;
-        
+        gap: 2px;
+
+        > * {
+            width: 100%;
+            height: 100%;
+            min-width: 0;
+            min-height: 0;
+            flex: none;
+            aspect-ratio: auto !important;
+        }
+
         &:has(> :only-child) {
             grid-template-columns: 1fr;
             grid-template-rows: 1fr;
         }
-            
+
         &:has(> :nth-child(2):last-child) {
             grid-template-rows: 1fr;
         }
-                
+
         &:has(> :nth-child(3):last-child) > :first-child {
             grid-row: span 2;
         }
+
+        &:has(> :nth-child(5):last-child) {
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+
+            > :nth-child(-n+2) {
+                grid-column: span 3;
+            }
+
+            > :nth-child(n+3) {
+                grid-column: span 2;
+            }
+        }
+
+        &:has(> :nth-child(6)) {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-rows: repeat(2, minmax(0, 1fr));
+
+            > :nth-child(n+7) {
+                display: none;
+            }
+
+            > :nth-child(6)::before {
+                content: "+" attr(data-more);
+                position: absolute;
+                inset: 0;
+                display: grid;
+                place-items: center;
+                background: rgb(0 0 0 / 50%);
+                color: white;
+                font-size: 2rem;
+                z-index: 1;
+                pointer-events: none;
+            }
+        }
     }
-                    
+
     article .scrollbar-hide > *, article .scrollbar-hide > * > * {
         min-width: 0;
         min-height: 0;
-        overflow: hidden;
         aspect-ratio: auto !important;
-    }        
+    } 
     </style>
     `);
 }
