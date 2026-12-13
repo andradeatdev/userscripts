@@ -130,17 +130,8 @@ const timeline = {
         }
     },
 
-    mergeVideos(photoTimeline, videos) {
-        let items = this.findItems(photoTimeline);
-        if (!items) {
-            items = [];
-            photoTimeline.instructions.unshift({
-                __typename: "TimelineAddToModule",
-                module_entry_id: "profile-photo-grid-0",
-                module_items: items,
-            });
-        }
-
+    mergeVideos(photoTimeline, videos, isFirstPage) {
+        const items = this.findItems(photoTimeline) ?? this.createItems(photoTimeline, videos[0].restId, isFirstPage);
         const merged = new Map();
 
         for (const moduleItem of items) {
@@ -162,6 +153,32 @@ const timeline = {
 
         items.splice(0, items.length, ...sorted.map((entry) => entry.moduleItem));
     },
+
+    createItems(photoTimeline, sortIndex, isFirstPage) {
+        const items = [];
+
+        if (isFirstPage) {
+            const addEntries = photoTimeline.instructions.find((inst) => inst.__typename === "TimelineAddEntries");
+            addEntries.entries.unshift({
+                content: {
+                    __typename: "TimelineTimelineModule",
+                    client_event_info: { component: "profile-photo" },
+                    display_type: "VerticalGrid",
+                    items,
+                },
+                entry_id: "profile-photo-grid-0",
+                sort_index: sortIndex,
+            });
+        } else {
+            photoTimeline.instructions.unshift({
+                __typename: "TimelineAddToModule",
+                module_entry_id: "profile-photo-grid-0",
+                module_items: items,
+            });
+        }
+
+        return items;
+    },
 };
 
 const videoMerge = {
@@ -179,8 +196,8 @@ const videoMerge = {
         const photoTimeline = timeline.getPhoto(json);
         if (!photoTimeline) return response;
         console.log("[debug] photo", { cursor, saved: savedCursor, items: timeline.findItems(photoTimeline)?.length, types: photoTimeline.instructions.map((inst) => inst.__typename) });
-        const addToModule = photoTimeline.instructions.find((inst) => inst.__typename === "TimelineAddToModule");
-        if (addToModule) console.log("[debug] addToModule", JSON.stringify({ ...addToModule, module_items: addToModule.module_items.length }));
+        const moduleEntry = photoTimeline.instructions.find((inst) => inst.__typename === "TimelineAddEntries")?.entries?.find((entry) => Array.isArray(entry.content?.items));
+        console.log("[debug] module", JSON.stringify({ ...moduleEntry, content: { ...moduleEntry?.content, items: moduleEntry?.content?.items?.length } }));
         if (!timeline.findItems(photoTimeline)) console.log("[debug] empty", JSON.stringify(photoTimeline.instructions).slice(0, 1500));
 
         const videoUrl = new URL(url);
@@ -198,11 +215,15 @@ const videoMerge = {
         const videoTimeline = timeline.getVideo(await videoResponse.json());
         if (!videoTimeline) return response;
 
+        const videoEntries = videoTimeline.instructions.find((inst) => inst.__typename === "TimelineAddEntries")?.entries;
+        console.log("[debug] videoEntries", JSON.stringify(videoEntries?.map((entry) => ({ id: entry.entry_id || entry.entryId, type: entry.content?.__typename, inner: entry.content?.content?.__typename }))));
+        console.log("[debug] videoInstructions", videoTimeline.instructions.map((inst) => inst.__typename));
+
         const { videos, nextCursor } = timeline.extractVideos(videoTimeline);
         console.log("[debug] video", { count: videos.length, nextCursor });
         this.cursors.set(screenName, nextCursor);
 
-        if (videos.length > 0) timeline.mergeVideos(photoTimeline, videos);
+        if (videos.length > 0) timeline.mergeVideos(photoTimeline, videos, !cursor);
 
         const headers = new Headers(response.headers);
         headers.delete("content-length");
