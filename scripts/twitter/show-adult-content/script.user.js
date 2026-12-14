@@ -10,46 +10,17 @@
 // @license             GPL-3.0
 // ==/UserScript==
 
-function main() {
-    const { parse } = JSON;
+JSON.parse = new Proxy(JSON.parse, {
+    apply(target, thisArg, [text, reviver]) {
+        const rev = (key, value) => {
+            if (key === "media_visibility_results" || key === "sensitive_media_warning") return;
+            return reviver ? reviver.call(this, key, value) : value;
+        };
 
-    JSON.parse = (text, reviver) => {
-        if (!String(text).includes("media_visibility_results")) return parse(text, reviver);
+        return Reflect.apply(target, thisArg, [text, rev]);
+    },
+});
 
-        return parse(text, (key, value) => key === "media_visibility_results" ? undefined : value);
-    };
-
-    Response.prototype.json = async function () {
-        const text = await this.text();
-        return JSON.parse(text);
-    };
-}
-
-function injectInPage(fn) {
-    const cleanup = () => {
-        URL.revokeObjectURL(url);
-        script.remove();
-    };
-
-    const code = `(${fn.toString()})();`;
-    const blob = new Blob([code], {
-        type: "application/javascript",
-    });
-
-    const url = URL.createObjectURL(blob);
-    const script = document.createElement("script");
-
-    script.src = url;
-
-    script.onload = () => {
-        cleanup();
-    };
-
-    script.onerror = () => {
-        cleanup();
-        main();
-    };
-
-    (document.head || document.documentElement).append(script);
-}
-injectInPage(main);
+Response.prototype.json = async function () {
+    return JSON.parse(await this.text());
+};
