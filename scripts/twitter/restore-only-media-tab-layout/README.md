@@ -10,6 +10,10 @@ Restores **only** the media tab to the old grid layout, keeping the rest of the 
 * After installing the script, refresh the Twitter/X page with <code>Ctrl + F5</code> or <code>Ctrl + Shift + R</code>.
 * If you find any page that does not work, please comment on GreasyFork.
 
+## Account risk
+
+This script makes requests to internal Twitter/X endpoints that were not intended to provide a unified media tab. Using scripts with the X website may violate its rules and could result in account restrictions, suspension, or a ban. Read [X's automation rules](https://support.x.com/articles/18311), use this script at your own risk, and consider using a secondary or disposable account.
+
 ## Test URL
 
 https://x.com/hdyzen/media
