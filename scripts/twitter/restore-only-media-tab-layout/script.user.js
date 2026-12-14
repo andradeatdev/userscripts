@@ -79,68 +79,94 @@ const timeline = {
         return json?.data?.user_result_by_screen_name?.result?.profile_user_photo_timeline?.timeline;
     },
 
-    getOriginals(json) {
-        return json?.data?.user_result_by_screen_name?.result?.profile_user_originals_timeline?.timeline;
-    },
-
-    toItem(tweetContent) {
-        const restId = tweetContent.tweet_results?.rest_id;
-        const result = tweetContent.tweet_results?.result;
+    toGridItem(timelineItem, entry, metadata = {}) {
+        const tweetContent = timelineItem?.content;
+        const restId = tweetContent?.tweet_results?.rest_id;
+        const result = tweetContent?.tweet_results?.result;
         const tweet = result?.tweet ?? result;
-        if (!restId || !tweet?.media_entities2?.length && !tweet?.legacy?.entities?.media?.length) return;
+        const hasMedia = tweet?.media_entities2?.length || tweet?.legacy?.entities?.media?.length;
+        if (!restId || !hasMedia) return;
 
         return {
+            ...metadata,
             entry_id: `profile-photo-grid-0-tweet-${restId}`,
             item: {
-                __typename: "TimelineTimelineItem",
+                ...timelineItem,
                 content: { ...tweetContent, display_type: "MediaGrid" },
             },
+            sort_index: entry?.sort_index,
         };
     },
 
+    extractModuleItems(moduleItems) {
+        return moduleItems
+            .map((moduleItem) => this.toGridItem(moduleItem.item, moduleItem, moduleItem))
+            .filter(Boolean);
+    },
 
-    extractMedia(originalsTimeline, includePin) {
-        const addEntries = originalsTimeline.instructions.find(
-            (inst) => inst.__typename === "TimelineAddEntries" && Array.isArray(inst.entries),
-        );
-        const pinEntry = includePin
-            ? originalsTimeline.instructions.find((inst) => inst.__typename === "TimelinePinEntry")?.entry
-            : undefined;
-
+    extractTimelineEntries(entries) {
         const items = [];
         const cursorEntries = [];
-        let nextCursor;
         let sortIndex;
-        let hasTweets = false;
 
-        const pinnedItem = pinEntry?.content?.content && this.toItem(pinEntry.content.content);
-        if (pinnedItem) {
-            sortIndex = pinEntry.sort_index;
-            items.push(pinnedItem);
-        }
-
-        const feedEntries = addEntries?.entries ?? [];
-        for (const entry of feedEntries) {
-            const entryId = entry.entry_id || entry.entryId || "";
-            if (entryId.startsWith("cursor-")) {
+        for (const entry of entries) {
+            if (entry.content?.__typename === "TimelineTimelineCursor") {
                 cursorEntries.push(entry);
-                if (entryId.startsWith("cursor-bottom-")) nextCursor = entry.content?.value;
-                continue;
+            } else {
+                const item = this.toGridItem(entry.content, entry, { sort_index: entry.sort_index });
+                if (item) {
+                    sortIndex ??= entry.sort_index;
+                    items.push(item);
+                }
             }
-
-            const tweetContent = entry.content?.content;
-            if (tweetContent?.__typename !== "TimelineTweet") continue;
-
-            hasTweets = true;
-
-            const item = this.toItem(tweetContent);
-            if (!item || item.entry_id === pinnedItem?.entry_id) continue;
-
-            sortIndex ??= entry.sort_index;
-            items.push(item);
         }
 
-        return { items, cursorEntries, nextCursor, sortIndex, hasTweets };
+        return { items, cursorEntries, sortIndex };
+    },
+
+    dedupeCursors(cursorEntries) {
+        const uniqueEntries = new Map();
+        for (const entry of cursorEntries) {
+            const entryId = entry.entry_id || entry.entryId;
+            if (entryId) uniqueEntries.set(entryId, entry);
+        }
+        const uniqueValues = [];
+        uniqueEntries.forEach((entry) => {
+            uniqueValues.push(entry);
+        });
+        return uniqueValues;
+    },
+
+    extractMedia(searchTimeline) {
+        const items = [];
+        const cursorEntries = [];
+        const instructions = searchTimeline.instructions ?? [];
+
+        for (const instruction of instructions) {
+            if (instruction.__typename === "TimelineAddToModule") {
+                items.push(...this.extractModuleItems(instruction.module_items ?? []));
+            } else if (instruction.__typename === "TimelineAddEntries") {
+                const entries = instruction.entries ?? [];
+                const extracted = this.extractTimelineEntries(entries);
+                items.push(...extracted.items);
+                cursorEntries.push(...extracted.cursorEntries);
+            } else if (
+                instruction.__typename === "TimelineReplaceEntry" &&
+                instruction.entry?.content?.__typename === "TimelineTimelineCursor"
+            ) {
+                cursorEntries.push(instruction.entry);
+            }
+        }
+
+        const uniqueCursors = this.dedupeCursors(cursorEntries);
+        const bottomCursor = uniqueCursors.find((entry) => entry.content?.cursor_type === "Bottom");
+
+        return {
+            items,
+            cursorEntries: uniqueCursors,
+            nextCursor: bottomCursor?.content?.value,
+            sortIndex: items[0]?.sort_index,
+        };
     },
 
     buildInstructions({ items, cursorEntries, sortIndex }, isFirstPage) {
@@ -179,7 +205,8 @@ const timeline = {
 
 const mediaFeed = {
     originalFetch: undefined,
-    queryId: "BiAc51GbTBse9CTNo59n1w",
+    queryId: "9gE3mcwUMBahNHFklwCUDA",
+    COUNT: 100,
 
     async request(url, pathname, variables, init) {
         const requestUrl = new URL(url);
@@ -193,19 +220,36 @@ const mediaFeed = {
     },
 
     async fetchMedia(url, variables, init) {
-        const pathname = `/graphql/${this.queryId}/UserOriginalsTimeline`;
+        const pathname = `/graphql/${this.queryId}/SearchByRawQuery`;
+        const profileName = decodeURIComponent(win.location.pathname.split("/", 2)[1]);
         let { cursor } = variables;
         let media;
 
         do {
-            // eslint-disable-next-line unicorn/no-null -- GraphQL rejects an omitted sortByMostLiked variable
-            const response = await this.request(url, pathname, { ...variables, cursor, sortByMostLiked: null }, init);
-            const originalsTimeline = timeline.getOriginals(await response.json());
-            if (!originalsTimeline) throw new Error("UserOriginalsTimeline sem timeline");
+            const relayVariables = Object.fromEntries(
+                Object.entries(variables).filter(([key]) => key.startsWith("__relay_internal__pv__")),
+            );
+            const response = await this.request(
+                url,
+                pathname,
+                {
+                    ...relayVariables,
+                    rawQuery: `filter:media from:${profileName}`,
+                    product: "Latest",
+                    querySource: "typed_query",
+                    count: this.COUNT,
+                    cursor,
+                    withMediaGridTweet: false,
+                },
+                init,
+            );
+            const responseJSON = await response.json();
+            const searchTimeline = responseJSON?.data?.search_by_raw_query?.search_timeline?.timeline;
+            if (!searchTimeline) throw new Error("SearchByRawQuery sem timeline");
 
-            media = timeline.extractMedia(originalsTimeline, !cursor);
+            media = timeline.extractMedia(searchTimeline);
             cursor = media.nextCursor;
-        } while (cursor && media.hasTweets && media.items.length === 0);
+        } while (cursor && media.items.length === 0);
 
         return media;
     },
@@ -240,7 +284,7 @@ const mediaFeed = {
                 const [input, init] = argArray;
 
                 const url = typeof input === "string" ? input : input?.url || "";
-                const matched = /\/graphql\/([^/]+)\/UserOriginalsTimeline/.exec(url);
+                const matched = /\/graphql\/([^/]+)\/SearchByRawQuery/.exec(url);
                 if (matched) this.queryId = matched[1];
 
                 if (!url.includes("UserPhotoTimeline")) return Reflect.apply(target, thisArg, argArray);
