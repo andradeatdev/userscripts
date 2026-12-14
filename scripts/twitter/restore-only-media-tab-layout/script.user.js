@@ -29,22 +29,9 @@ const SELECTORS = {
 // URL and browser history handling
 const mediaURL = {
     originalReplaceState: undefined,
-    mediaScrollY: undefined,
 
     isMediaPath(pathname) {
         return CONFIG.mediaPath.test(pathname);
-    },
-
-    restoreMediaScroll() {
-        if (this.mediaScrollY === undefined) return;
-
-        const scrollY = this.mediaScrollY;
-        win.requestAnimationFrame(() => {
-            win.requestAnimationFrame(() => {
-                win.scrollTo(win.scrollX, scrollY);
-                this.mediaScrollY = undefined;
-            });
-        });
     },
 
     addPhotoFilter(urlInput) {
@@ -87,28 +74,17 @@ const mediaURL = {
         for (const method of ["pushState", "replaceState"]) {
             proto[method] = new Proxy(proto[method], {
                 apply: (target, thisArg, args) => {
-                    const currentIsMedia = this.isMediaPath(win.location.pathname);
-                    const destination = args[2]
-                        ? new URL(String(args[2]), win.location.href)
-                        : new URL(win.location.href);
-                    const destinationIsMedia = this.isMediaPath(destination.pathname);
-
-                    if (currentIsMedia && (!destinationIsMedia || method === "pushState")) {
-                        this.mediaScrollY = win.scrollY;
-                    }
                     if (args[2]) args[2] = this.addPhotoFilter(args[2]);
                     const result = Reflect.apply(target, thisArg, args);
-                    setTimeout(() => {
-                        this.removePhotoFilter();
-                        if (!currentIsMedia && destinationIsMedia) this.restoreMediaScroll();
-                    }, 0);
+                    setTimeout(() => this.removePhotoFilter(), 0);
                     return result;
                 },
             });
         }
 
         win.addEventListener("popstate", () => {
-            if (this.isMediaPath(win.location.pathname)) this.restoreMediaScroll();
+            this.showPhotoFilter();
+            setTimeout(() => this.removePhotoFilter(), 0);
         });
         win.addEventListener("load", () => this.removePhotoFilter());
     },
