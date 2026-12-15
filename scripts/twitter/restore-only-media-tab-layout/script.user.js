@@ -97,7 +97,7 @@ const timeline = {
     },
 
     toGridModuleItem(timelineItem, entry, metadata = {}) {
-        const tweetContent = timelineItem?.content;
+        const tweetContent = timelineItem?.itemContent ?? timelineItem?.content;
         const restId = tweetContent?.tweet_results?.rest_id;
         const result = tweetContent?.tweet_results?.result;
         const tweet = result?.tweet ?? result;
@@ -108,8 +108,8 @@ const timeline = {
             ...metadata,
             entry_id: `${CONFIG.gridModuleId}-tweet-${restId}`,
             item: {
-                ...timelineItem,
-                content: { ...tweetContent, display_type: "MediaGrid" },
+                __typename: "TimelineTimelineItem",
+                itemContent: { ...tweetContent, display_type: "MediaGrid" },
             },
             sort_index: entry?.sort_index,
         };
@@ -186,6 +186,11 @@ const timeline = {
 
     buildInstructions({ items, cursorEntries, sortIndex }, isFirstPage) {
         const entries = [...cursorEntries];
+        const gridItems = items.map((moduleItem) => {
+            const gridItem = { ...moduleItem };
+            delete gridItem.sort_index;
+            return gridItem;
+        });
         const instructions = [{ __typename: "TimelineAddEntries", entries }];
 
         if (isFirstPage) {
@@ -200,7 +205,7 @@ const timeline = {
                         __typename: "TimelineTimelineModule",
                         client_event_info: { component: "profile-photo" },
                         display_type: "VerticalGrid",
-                        items,
+                        items: gridItems,
                     },
                     entry_id: CONFIG.gridModuleId,
                     sort_index: sortIndex,
@@ -210,7 +215,7 @@ const timeline = {
             instructions.unshift({
                 __typename: "TimelineAddToModule",
                 module_entry_id: CONFIG.gridModuleId,
-                module_items: items,
+                module_items: gridItems,
             });
         }
 
@@ -250,7 +255,7 @@ const mediaFeed = {
             querySource: "typed_query",
             count: CONFIG.searchCount,
             cursor: photoVariables.cursor,
-            withMediaGridTweet: false,
+            withMediaGridTweet: true,
         };
     },
 
@@ -280,7 +285,6 @@ const mediaFeed = {
         const responseJSON = await response.json();
         const searchTimeline = this.getSearchTimeline(responseJSON);
         const media = timeline.readSearchTimeline(searchTimeline);
-
         return this.stopAtEndOfTimeline(media, photoVariables.cursor);
     },
 
@@ -292,7 +296,8 @@ const mediaFeed = {
         ]);
 
         const json = await photoResponse.json();
-        timeline.getPhotoTimeline(json).instructions = timeline.buildInstructions(media, !photoVariables.cursor);
+        const photoTimeline = timeline.getPhotoTimeline(json);
+        photoTimeline.instructions = timeline.buildInstructions(media, !photoVariables.cursor);
 
         const headers = new Headers(photoResponse.headers);
         headers.delete("content-length");
@@ -341,20 +346,19 @@ const mediaFeed = {
 
 // Media tab label and navigation
 const mediaTab = {
+    observedTabs: new WeakSet(),
+
     init() {
-        const observer = new MutationObserver((_, currentObserver) =>
-            this.attachToMediaTab(currentObserver),
-        );
+        const observer = new MutationObserver(() => this.attachToMediaTab());
 
         observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
     },
 
-    attachToMediaTab(observer) {
+    attachToMediaTab() {
         const node = document.querySelector(SELECTORS.mediaTab);
 
-        if (!node) return;
-        observer.disconnect();
-
+        if (!node || this.observedTabs.has(node)) return;
+        this.observedTabs.add(node);
         // eslint-disable-next-line unicorn/prefer-dom-node-text-content
         document.documentElement.style.setProperty("--media-tab-label", JSON.stringify(node.innerText.trim()));
 
@@ -363,7 +367,7 @@ const mediaTab = {
 
     openMediaTab(event) {
         event.stopImmediatePropagation();
-        const profileName = win.location.pathname.split("/", 2)[1];
+        const profileName = decodeURIComponent(win.location.pathname.split("/", 2)[1]);
         win.history.pushState(undefined, "", `/${profileName}/media`);
         win.dispatchEvent(new win.PopStateEvent("popstate"));
     },
