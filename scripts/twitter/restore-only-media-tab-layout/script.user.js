@@ -22,8 +22,8 @@ const CONFIG = {
 };
 
 const SELECTORS = {
-    mediaTab: "button[role='tab'][aria-haspopup='menu'][aria-selected='false']:last-of-type",
-    selectedMediaTab: "button[role='tab'][aria-haspopup='menu'][aria-selected='true']:last-of-type",
+    mediaTab: "button[role='tab'][aria-haspopup='menu'][aria-selected='false']:last-of-type:not([data-pinned-timeline])",
+    selectedMediaTab: "button[role='tab'][aria-haspopup='menu'][aria-selected='true']:last-of-type:not([data-pinned-timeline])",
 };
 
 // URL and browser history handling
