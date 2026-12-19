@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Twitter/X - Restore only media tab layout
 // @namespace    https://greasyfork.org/users/821661
-// @version      1.0.7
+// @version      1.0.8
 // @description  reverts only the media tab to the grid view instead of the vertical list.
 // @author       hdyzen
 // @match        https://x.com/*
@@ -30,9 +30,10 @@ function patchMap() {
         apply(target, thisArg, args) {
             const result = Reflect.apply(target, thisArg, args);
 
-            if (result?.fullPath === "/$username/media" && result?.loaderData?.mediaType) {
+            if (result?.fullPath === "/$username/media") {
                 // console.log("result", result);
-                result.loaderData.mediaType = "photos";
+                if (result?.loaderData?.mediaType) result.loaderData.mediaType = "photos";
+                if (result?.staticData?.scribe?.section) result.staticData.scribe.section = () => "photos";
             }
 
             return result;
@@ -41,6 +42,9 @@ function patchMap() {
 }
 
 function patchFetch() {
+    let firstRequest = false;
+    const photoUserIds = new Map();
+
     const toSearchUrl = (url, variables) => {
         const parts = url.pathname.split("/");
         parts[2] = "rH9CBt1jB5ZCqd9eFLxZng";
@@ -51,6 +55,9 @@ function patchFetch() {
         variables.product = "Latest";
         variables.querySource = "typed_query";
         variables.withMediaGridTweet = true;
+        // eslint-disable-next-line unicorn/no-null
+        if (!firstRequest) variables.cursor = null;
+        firstRequest = true;
         url.searchParams.set("variables", JSON.stringify(variables));
     };
 
@@ -102,11 +109,13 @@ function patchFetch() {
         ];
     };
 
-    const toPhotoTimeline = (searchResponse, photoCursor) => {
+    const toPhotoTimeline = (searchResponse, photoCursor, screenName) => {
         const { instructions = [] } = searchResponse.data.search_by_raw_query.search_timeline.timeline;
         const moduleId = "profile-photo-grid-0";
+        const userKey = screenName.toLowerCase();
         const moduleItems = [];
         const cursorEntries = [];
+        let userId = photoUserIds.get(userKey);
         let sortIndex;
 
         for (const entry of instructions.flatMap(toEntries)) {
@@ -118,6 +127,9 @@ function patchFetch() {
             const content = entry.content?.itemContent ?? entry.content?.content;
             const restId = content?.tweet_results?.rest_id;
             if (!restId) continue;
+
+            const author = content.tweet_results.result?.core?.user_results?.result;
+            if (author?.core?.screen_name?.toLowerCase() === userKey) userId ??= author.id;
 
             sortIndex ??= entry.sort_index;
             moduleItems.push({
@@ -133,7 +145,12 @@ function patchFetch() {
             ? toNextPage(moduleId, moduleItems, cursorEntries)
             : toFirstPage(moduleId, moduleItems, cursorEntries, sortIndex);
 
-        return { id: "ProfilePhotoProduct-Timeline", instructions: result };
+        if (userId) photoUserIds.set(userKey, userId);
+
+        return {
+            userId,
+            timeline: { id: "ProfilePhotoProduct-Timeline", instructions: result },
+        };
     };
 
     // eslint-disable-next-line unicorn/no-global-object-property-assignment
@@ -151,12 +168,13 @@ function patchFetch() {
             const response = await Reflect.apply(target, thisArg, [url.href, ...args.slice(1)]);
             if (!response.ok) return response;
 
-            const timeline = toPhotoTimeline(await response.json(), variables.cursor);
+            const { timeline, userId } = toPhotoTimeline(await response.json(), variables.cursor, variables.screenName);
             const body = {
                 data: {
                     user_result_by_screen_name: {
                         result: {
                             __typename: "User",
+                            id: userId,
                             profile_user_photo_timeline: { timeline },
                         },
                     },
