@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Twitter/X - Restore media tab grid
 // @namespace    https://greasyfork.org/users/821661
-// @version      1.0.8
+// @version      1.0.9
 // @description  reverts only the media tab to the grid view instead of the vertical list.
 // @author       hdyzen
 // @match        https://x.com/*
