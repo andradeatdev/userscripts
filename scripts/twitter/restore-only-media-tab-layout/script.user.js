@@ -15,6 +15,7 @@ function init() {
     if (search.has("filter")) {
         search.delete("filter");
         history.replaceState(history.state, "", location.pathname + (search.size > 0 ? `?${search}` : "") + location.hash);
+        window.dispatchEvent(new PopStateEvent("popstate"));
     } else {
         search.set("filter", "video");
         location.search = search.toString();
