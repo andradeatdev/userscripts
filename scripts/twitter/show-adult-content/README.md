@@ -15,6 +15,10 @@ Removes the age verification prompt on Twitter/X.
 * After installing the script, refresh the Twitter/X page with <code>Ctrl + F5</code> or <code>Ctrl + Shift + R</code>.
 * If you find any post or page that does not work, please comment here on GreasyFork.
 
+## Account risk
+
+This script modifies Twitter/X's client-side behavior to bypass age verification prompts. Using scripts to circumvent platform restrictions on the X website may violate its Terms of Service and could result in account restrictions, suspension, or a ban. Read [X's rules](https://support.x.com/articles/18311), use this script at your own risk, and consider using a secondary or disposable account.
+
 ## Test URL
 
 https://x.com/hdyzen/status/2076705075137859977
