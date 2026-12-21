@@ -25,6 +25,7 @@ export default defineConfig([
       "unicorn/no-unreadable-object-destructuring": "off",
       "unicorn/consistent-boolean-name": "off",
       "unicorn/prefer-global-this": "off",
+      "unicorn/prefer-dom-node-text-content": "off",
 
       "sonarjs/pseudo-random": "off",
       "sonarjs/super-linear-regex": "off",

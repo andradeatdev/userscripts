@@ -199,7 +199,6 @@ function modMediaTabCSS() {
         const node = document.querySelector("button[role='tab'][aria-haspopup='menu'][aria-selected='false']:last-of-type:not([data-pinned-timeline])");
         if (!node) return;
 
-        // eslint-disable-next-line unicorn/prefer-dom-node-text-content
         document.documentElement.style.setProperty("--media-tab-label", JSON.stringify(node.innerText.trim()));
         moddedMediaLabel = true;
 
