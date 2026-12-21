@@ -14,13 +14,15 @@ function init() {
     const search = new URLSearchParams(location.search);
     if (search.has("filter")) {
         search.delete("filter");
+        history.replaceState(history.state, "", location.pathname + (search.size > 0 ? `?${search}` : "") + location.hash);
+    } else {
+        search.set("filter", "video");
         location.search = search.toString();
-        return;
     }
 
     patchMap();
     patchFetch();
-    modMediaCSS();
+    modMediaTabCSS();
 }
 
 init();
@@ -186,14 +188,31 @@ function patchFetch() {
     });
 };
 
-function modMediaCSS() {
-    const observer = new MutationObserver(() => {
+function modMediaTabCSS() {
+    let moddedMediaLabel = false;
+
+    const saveTabLabel = () => {
+        if (moddedMediaLabel) return;
+
         const node = document.querySelector("button[role='tab'][aria-haspopup='menu'][aria-selected='false']:last-of-type:not([data-pinned-timeline])");
         if (!node) return;
 
         // eslint-disable-next-line unicorn/prefer-dom-node-text-content
         document.documentElement.style.setProperty("--media-tab-label", JSON.stringify(node.innerText.trim()));
-        observer.disconnect();
+        moddedMediaLabel = true;
+
+    };
+
+    const modTabTitle = () => {
+        const title = document.querySelector("head > title");
+        if (!title || !title.textContent.includes("Photos by")) return;
+
+        title.textContent = title.textContent.replace("Photos by", "Media by");
+    };
+
+    const observer = new MutationObserver(() => {
+        saveTabLabel();
+        modTabTitle();
     });
 
     observer.observe(document.documentElement, { childList: true, subtree: true });
