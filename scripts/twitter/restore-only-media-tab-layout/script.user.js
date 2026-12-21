@@ -16,7 +16,7 @@ function init() {
         search.delete("filter");
         history.replaceState(history.state, "", location.pathname + (search.size > 0 ? `?${search}` : "") + location.hash);
         window.dispatchEvent(new PopStateEvent("popstate"));
-    } else {
+    } else if (location.pathname.endsWith("/media")) {
         search.set("filter", "video");
         location.search = search.toString();
     }
@@ -131,7 +131,8 @@ function patchFetch() {
             const restId = content?.tweet_results?.rest_id;
             if (!restId) continue;
 
-            const author = content.tweet_results.result?.core?.user_results?.result;
+            const { result } = content.tweet_results;
+            const author = (result?.tweet ?? result)?.core?.user_results?.result;
             if (author?.core?.screen_name?.toLowerCase() === userKey) userId ??= author.id;
 
             sortIndex ??= entry.sort_index;
