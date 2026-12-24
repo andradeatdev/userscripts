@@ -9,5 +9,6 @@ Others Twitter scripts:
 - [Twitter - Filter media tab](https://greasyfork.org/scripts/539500-twitter-filter-media-tab)
 - [Twitter - Restore media grid in posts](https://greasyfork.org/scripts/591374-twitter-restore-media-grid-in-posts)
 - [Twitter - Fix carousel images/videos](https://greasyfork.org/scripts/591345-twitter-fix-carousel-images)
+- [Twitter/X - Redirect media tab to search](https://greasyfork.org/scripts/612823-twitter-x-redirect-media-tab-to-search/)
 - [Twitter/X show adult content](https://greasyfork.org/scripts/492178-twitter-x-show-adult-content)
 - [Hide unfollowed replies (Twitter/X)](https://greasyfork.org/scripts/523589-hide-unfollowed-replies-twitter-x)

@@ -27,3 +27,4 @@ https://x.com/hdyzen/status/2076705075137859977
 
 - [Twitter - Restore media grid in posts](https://greasyfork.org/scripts/591374-twitter-restore-media-grid-in-posts)
 - [Twitter/X - Restore only media tab layout](https://greasyfork.org/scripts/591531-twitter-x-restore-only-media-tab-layout)
+- [Twitter/X - Redirect media tab to search](https://greasyfork.org/scripts/612823-twitter-x-redirect-media-tab-to-search/)

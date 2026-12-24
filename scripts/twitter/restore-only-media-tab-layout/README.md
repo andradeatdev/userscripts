@@ -21,6 +21,7 @@ https://x.com/hdyzen/media
 ## Others Twitter scripts
 
 - [Twitter - Restore media grid in posts](https://greasyfork.org/scripts/591374-twitter-restore-media-grid-in-posts)
+- [Twitter/X - Redirect media tab to search](https://greasyfork.org/scripts/612823-twitter-x-redirect-media-tab-to-search/)
 - [Twitter/X show adult content](https://greasyfork.org/scripts/492178-twitter-x-show-adult-content)
 
 ## License
