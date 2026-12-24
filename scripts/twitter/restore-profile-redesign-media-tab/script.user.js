@@ -4,9 +4,14 @@
 // @version      0.0.9
 // @description  reverts the profile redesign layout.
 // @author       hdyzen
+//
 // @match        https://x.com/*
-// @grant        none
+//
 // @run-at       document-start
+// @icon         https://www.google.com/s2/favicons?domain=x.com
+//
+// @grant        none
+//
 // @license      GPL-3.0
 // ==/UserScript==
 

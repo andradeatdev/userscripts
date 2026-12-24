@@ -4,9 +4,14 @@
 // @version      1.0.1
 // @description  replace carousel with media grid in posts
 // @author       hdyzen
+//
 // @match        https://x.com/*
-// @grant        unsafeWindow
+//
 // @run-at       document-start
+// @icon         https://www.google.com/s2/favicons?domain=x.com
+//
+// @grant        unsafeWindow
+//
 // @license      GPL-3.0
 // ==/UserScript==
 

@@ -4,9 +4,14 @@
 // @version      1.0.10
 // @description  reverts only the media tab to the grid view instead of the vertical list.
 // @author       hdyzen
+//
 // @match        https://x.com/*
-// @grant        none
+//
 // @run-at       document-start
+// @icon         https://www.google.com/s2/favicons?domain=x.com
+//
+// @grant        none
+//
 // @license      GPL-3.0
 // ==/UserScript==
 
