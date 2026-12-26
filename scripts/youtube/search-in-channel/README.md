@@ -4,6 +4,8 @@
 
 Adds text search, duration, view count, and watched-state filters to YouTube channel pages, plus a few extra options.
 
+![Search and filter bar on a YouTube channel page](preview.png)
+
 ## What it does
 
 - Search videos by text in titles (supports negative keywords, e.g. `tutorial -shorts`)
